@@ -851,16 +851,28 @@ store: new SqliteStore({
 - Admin opcional (spec §23.6): con `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`
   crea/garantiza un usuario `admin` (bcrypt); si faltan, lo omite con un warning
   y nunca usa una contraseña por defecto.
-- Inserta 3 categorías (Periféricos, Monitores, Audio) y 4 productos
-  (Teclado Mecánico, Mouse Gamer, Monitor 24", Headset) con
-  `INSERT OR IGNORE` + índices UNIQUE (`idx_products_name`,
-  `idx_categories_name`).
-- Crea los joins N:M en `product_categories`.
+- Inserta 4 categorías (Tecnología, Hogar, Moda, Deportes) y 88 productos
+  (24 / 20 / 20 / 24), cada uno asociado a **una sola** categoría en
+  `product_categories` (la tabla sigue siendo N:M). Usa upsert
+  (`ON CONFLICT(name) DO UPDATE`) sobre los índices UNIQUE
+  (`idx_products_name`, `idx_categories_name`): actualiza descripción, precio e
+  `image_url`, pero **no pisa el stock**.
+- Limpia los restos del seed anterior (categorías Periféricos/Monitores/Audio y
+  productos Mouse Gamer, Monitor 24", Headset); un producto viejo con órdenes
+  asociadas no se borra (FK `RESTRICT`) y se avisa por consola.
 - **Re-ejecutable sin duplicar filas.**
 - **No se ejecuta automáticamente** al correr `npm run dev`; el usuario lo
   corre manualmente después de que el esquema exista.
-- Todos los productos del seed tienen `image_url: null` → caen al fallback
-  configurable (§2.3).
+- Cada producto tiene `image_url` apuntando a Cloudinary
+  (`res.cloudinary.com/<cloud>/image/upload/f_auto,q_auto,w_600/<archivo>`).
+  El cloud name sale de `CLOUDINARY_CLOUD_NAME` (default `dfaeoio8q`). Las
+  imágenes se suben a mano, no hay integración de subida en la app (§2). Si una
+  imagen no existe en Cloudinary, cae al fallback configurable (§2.3).
+- **Tests y seed:** solo `scripts/test-middlewares.ts` ejecuta `scripts/seed.ts`
+  (contra una DB temporal). Los demás tests (`api-reads`, `api-products`,
+  `api-ops`, `cart`, `auth`, `checkout`) siembran sus propios datos y no
+  dependen de él. Por eso los tests que usan el seed real no deben asumir
+  ids chicos inexistentes: usar `999998`/`999999` (ver M8).
 
 ---
 
@@ -1996,7 +2008,7 @@ fijado, y se actualizaron junto con su baseline
 
 | Test | Antes (guard legacy, bug #91) | Ahora (§6.9/§6.12) |
 | ---- | ---- | ---- |
-| M8 | ids `0/-1/1.5/5/999999` → 400 para todos | `0/-1/1.5` → 400 (`validateId`); `5/999999` → 404 (controller: producto inexistente) |
+| M8 | ids `0/-1/1.5/5/999999` → 400 para todos | `0/-1/1.5` → 400 (`validateId`); `999998/999999` → 404 (controller: producto inexistente; se evita `5` porque el seed real lo crea) |
 | M8c | `/api/products/` → 404 (fuera del guard) | `200` (existe `GET /api/products`, el listado) |
 | M9 | `999999` → 400 | `404` (producto inexistente) |
 
