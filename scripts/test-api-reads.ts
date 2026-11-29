@@ -115,7 +115,8 @@ async function api(
 
 /**
  * Inserta datos de prueba en la DB temporal para los tests.
- * Usa la misma semilla que scripts/seed.ts (3 categorías + 4 productos + joins).
+ * Semilla propia y fija (3 categorías + 4 productos + joins), independiente de
+ * scripts/seed.ts: así el test no cambia cuando cambia el catálogo real.
  *
  * @param {BetterSqlite3.Database} db - Conexión SQLite a la DB temporal.
  */
@@ -154,7 +155,7 @@ function seedTestDB(db: BetterSqlite3.Database): void {
   const prodMap = new Map(productRows.map((r) => [r.name, r.id]));
 
   const joins: [number, number][] = [
-    [prodMap.get("Teclado Mecánica")!, catMap.get("Periféricos")!],
+    [prodMap.get("Teclado Mecánico")!, catMap.get("Periféricos")!],
     [prodMap.get("Mouse Gamer")!, catMap.get("Periféricos")!],
     [prodMap.get('Monitor 24"')!, catMap.get("Monitores")!],
     [prodMap.get('Monitor 24"')!, catMap.get("Periféricos")!],
