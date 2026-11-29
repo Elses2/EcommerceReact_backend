@@ -443,7 +443,7 @@ async function runHttpSuite(baseUrl: string): Promise<void> {
   // validateId middleware handles format (400 for non-numeric), and
   // the controller handles existence (404 for missing).
   await check(
-    "M8: ids de colección (0/-1/1.5) → 400 (validateId), (5/999999) → 404 (not found)",
+    "M8: ids de colección (0/-1/1.5) → 400 (validateId), (999998/999999) → 404 (not found)",
     async () => {
       const observed: Record<string, unknown> = {};
       for (const id of ["0", "-1", "1.5"]) {
@@ -456,7 +456,9 @@ async function runHttpSuite(baseUrl: string): Promise<void> {
           `/api/products/${id} cuerpo`,
         );
       }
-      for (const id of ["5", "999999"]) {
+      // Ids inexistentes lejos de cualquier id sembrado: el seed real tiene ~90
+      // productos, así que un id chico como "5" ya existe (→ 200).
+      for (const id of ["999998", "999999"]) {
         const res = await request("GET", `${baseUrl}/api/products/${id}`);
         observed[id] = { status: res.status, body: res.text };
         equal(res.status, 404, `/api/products/${id} → 404`);
